@@ -2,85 +2,731 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>3D 室內格局圖</title>
-<style>
-html,body{margin:0;height:100%;overflow:hidden;background:#eceef1;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{touch-action:none;display:block}
-button{border:1px solid #c9ccd1;background:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer;color:#222;font-family:inherit}
-button.on{background:#2b3a55;color:#fff;border-color:#2b3a55}
-#dock{position:absolute;left:0;right:0;bottom:0;z-index:5}
-#views{padding:2px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#views::-webkit-scrollbar{display:none}
-#views .sep{flex:0 0 1px;background:#b8bcc3;margin:4px 3px}
-#views .opt{background:#f4f1ea}
-#views .opt.on{background:#2b3a55}
-#views button{flex:0 0 auto;border-radius:18px;padding:8px 14px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.08);white-space:nowrap}
-.lbl{background:rgba(255,255,255,.88);padding:2px 7px;border-radius:5px;font-size:12px;color:#1d1d1f;text-align:center;white-space:nowrap;pointer-events:none;line-height:1.3;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.lbl.minor{background:rgba(255,255,255,.7);font-size:11px}
-#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#a00;font-size:14px;padding:20px;text-align:center}
-@media (max-width:640px){
-  button{padding:8px 12px;font-size:13px}
-  .lbl{font-size:10.5px;padding:1px 5px}
-  .lbl.minor{font-size:10px}
-}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寶億蒔尚 A1-6F</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
+<style>
+/*
+VOICE  文青、明亮、留白多：像一本手作的建築小誌
+IDEA   米白紙張上的建築筆記，照片像貼上去的相片，細線分隔
+PICTURE 首屏大幅實景外觀照＋可互動的 3D 客變格局
+COLOUR 暖白紙底、淺燕麥色帶、木色強調、鼠尾草綠輔助；全站明亮
+TYPE   Noto Serif TC 標題 ＋ Noto Sans TC 內文；LAYOUT 內容 1160px、大量留白，600px 以下單欄
+*/
+:root{color-scheme:light;
+--bg:#fbfaf6;--paper:#ffffff;--band:#f3efe6;--ink:#33312d;--mute:#7a766d;--line:#e7e1d4;
+--wood:#a86f45;--woodbg:#f6ebe0;--sage:#7f8f72;--sagebg:#edf0e8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.9 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.02em;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC",serif;font-weight:500;line-height:1.3;text-wrap:balance;margin:0;letter-spacing:.06em}
+h2{font-size:clamp(26px,3.2vw,34px)}h3{font-size:19px;line-height:1.5;font-weight:700}
+p{margin:0}a{color:inherit}
+img{display:block;max-width:100%}
+.wrap{max-width:1160px;margin:0 auto}
+.band{padding:clamp(64px,9vw,128px) max(6vw,20px)}
+.band.alt{background:var(--band)}
+.small{font-size:13.5px;color:var(--mute)}
+.lead{color:var(--mute);margin-top:14px;max-width:60ch}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px);align-items:center;padding:clamp(48px,7vw,104px) max(6vw,20px);max-width:1360px;margin:0 auto}
+.hero .kicker{font-size:14px;color:var(--sage);letter-spacing:.2em}
+.hero h1{font-size:clamp(48px,7vw,86px);letter-spacing:.12em;margin:18px 0 10px}
+.hero .sub{font-family:"Noto Serif TC",serif;font-size:clamp(20px,2.2vw,26px);color:var(--wood)}
+.hero .desc{color:var(--mute);margin-top:22px;max-width:28em}
+.hero .ver{display:inline-block;margin-top:22px;border:1px solid var(--line);border-radius:99px;padding:3px 16px;font-size:13px;color:var(--mute);background:var(--paper)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:clamp(36px,5vw,56px);padding-top:28px;border-top:1px solid var(--line)}
+.facts b{display:block;font-family:"Noto Serif TC",serif;font-size:clamp(26px,2.8vw,34px);font-weight:500;color:var(--ink);white-space:nowrap}
+.facts span{font-size:13.5px;color:var(--mute)}
+.hero figure{margin:0;position:relative}
+.hero figure img{width:100%;aspect-ratio:4/4.4;object-fit:cover;border-radius:4px;box-shadow:0 30px 60px -30px rgba(80,60,40,.35)}
+.hero figure::after{content:"";position:absolute;inset:auto -18px -18px auto;width:45%;height:40%;background:var(--sagebg);z-index:-1;border-radius:4px}
+.hero figure figcaption{position:absolute;left:0;bottom:-34px;font-size:13px;color:var(--mute)}
+
+/* nav */
+nav.toc{background:rgba(251,250,246,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-block:1px solid var(--line);z-index:20}
+nav.toc .scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:1160px;margin:0 auto;padding:8px max(6vw,12px);justify-content:safe center}
+nav.toc .scroll::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;text-decoration:none;padding:10px 16px;border-radius:99px;font-size:15px;color:var(--mute);min-height:44px;display:flex;align-items:center}
+nav.toc a:hover,nav.toc a.on{color:var(--wood);background:var(--woodbg)}
+nav.toc a:focus-visible,button:focus-visible,.zoom:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
+@media (min-width:900px){nav.toc{position:sticky;top:0}}
+
+/* part cover */
+.part{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px);align-items:center;max-width:1160px;margin:0 auto;padding:clamp(72px,10vw,140px) max(6vw,20px) clamp(24px,4vw,48px)}
+.part .no{font-family:"Noto Serif TC",serif;color:var(--sage);font-size:16px;letter-spacing:.2em}
+.part h2{font-size:clamp(32px,4.4vw,50px);margin:14px 0 18px}
+.part p{color:var(--mute)}
+.part .ph{background:var(--band) center/cover no-repeat;aspect-ratio:16/10;border-radius:4px;box-shadow:0 24px 50px -30px rgba(80,60,40,.35)}
+.part+.band{padding-top:clamp(40px,6vw,72px)}
+
+/* section heads & grids */
+.sec{margin-top:clamp(80px,10vw,136px)}.sec:first-child{margin-top:0}
+.sec>header{margin-bottom:clamp(28px,3.5vw,44px);max-width:760px}
+.sec>header .crumb{font-size:13px;color:var(--sage);margin-bottom:12px;letter-spacing:.15em}
+.grid{display:grid;gap:clamp(18px,2.2vw,28px)}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.split.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:clamp(22px,2.4vw,30px)}
+.band.alt .card{border-color:transparent}
+.card h3{margin-bottom:8px}
+.card .lab{font-size:13px;color:var(--mute);letter-spacing:.08em}
+.card .val{font-family:"Noto Serif TC",serif;font-size:clamp(26px,2.6vw,32px);font-weight:500;line-height:1.3;margin:6px 0 4px;white-space:nowrap}
+.card.hi{background:var(--woodbg);border-color:transparent}
+.card.hi .val{color:var(--wood)}
+.card.dark{background:var(--sagebg);border-color:transparent}
+.card.dark .val{color:var(--sage)}
+.card p+p{margin-top:12px}
+.tag{display:inline-block;font-size:14px;padding:4px 14px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin:0 8px 10px 0}
+.pills{margin-top:10px}
+
+/* figures */
+figure.fig{margin:0}
+.zoom{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff;cursor:zoom-in}
+.zoom img{width:100%;height:auto;transition:transform .6s}
+.zoom:hover img{transform:scale(1.02)}
+figcaption{font-size:14px;color:var(--mute);margin-top:12px}
+.photo .zoom{border:0;box-shadow:0 18px 40px -26px rgba(80,60,40,.4)}
+
+/* lists */
+.dist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.dist li{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:16px 2px;border-bottom:1px solid var(--line)}
+.dist .k{font-size:13px;color:var(--sage)}
+.dist .n{font-weight:500}
+.dist .d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--wood);font-size:15px}
+ul.pts{margin:0;padding:0;list-style:none}
+ul.pts li{position:relative;padding:15px 0 15px 24px;border-bottom:1px solid var(--line)}
+ul.pts li::before{content:"";position:absolute;left:3px;top:28px;width:7px;height:7px;border-radius:50%;background:var(--wood)}
+ul.pts li b{display:block;font-weight:500}
+ul.pts li span{color:var(--mute);font-size:15px}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--paper);border-radius:6px;overflow:hidden}
+th,td{padding:14px 18px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px;background:var(--band)}
+.band.alt th{background:var(--bg)}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:700;color:var(--wood)}
+.big{font-family:"Noto Serif TC",serif;font-size:clamp(46px,6vw,68px);font-weight:500;line-height:1.1;color:var(--wood);white-space:nowrap}
+.quote{border-left:2px solid var(--wood);padding:6px 0 6px 20px;color:var(--mute);font-size:15.5px;font-family:"Noto Serif TC",serif}
+
+/* gallery */
+.gallery{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin}
+.gallery>figure{flex:0 0 min(80%,600px);scroll-snap-align:start}
+.gbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.gbtns button,.btn{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;font:inherit;font-size:15px;padding:0 18px;cursor:pointer}
+.gbtns button:hover,.btn:hover{border-color:var(--wood);color:var(--wood)}
+
+/* 3D */
+.viewer{background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden;color:#222;box-shadow:0 24px 60px -36px rgba(80,60,40,.35)}
+.vtop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.vtop p{font-size:14px;color:var(--mute)}
+#stage{position:relative;height:min(74vh,680px);min-height:400px;background:#eceef1;overflow:hidden}
+#stage canvas{touch-action:none;display:block}
+#stage .hint{position:absolute;top:14px;left:14px;z-index:3;background:rgba(255,255,255,.9);border-radius:99px;padding:4px 12px;font-size:13px;color:#555;pointer-events:none;transition:opacity .3s}
+#stage.active .hint{opacity:0}
+#stage .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#a00;padding:20px;text-align:center;z-index:4}
+#stage .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px}
+#views{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:16px 20px;border-top:1px solid var(--line)}
+#views::-webkit-scrollbar{display:none}
+#views button{flex:0 0 auto;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);white-space:nowrap;min-height:40px}
+#views button:hover{border-color:var(--wood)}
+#views button.on{background:var(--wood);color:#fff;border-color:transparent}
+#views .opt{background:var(--band);border-color:transparent}
+#views .opt.on{background:var(--sage);color:#fff}
+#views .sep{flex:0 0 1px;background:var(--line);margin:6px 4px}
+.lbl{background:rgba(255,255,255,.92);padding:2px 8px;border-radius:99px;font-size:12px;color:#33312d;text-align:center;white-space:nowrap;pointer-events:none;line-height:1.35;box-shadow:0 1px 4px rgba(0,0,0,.14);font-family:"Noto Sans TC",sans-serif}
+.lbl.minor{background:rgba(255,255,255,.75);font-size:11px}
+.viewer.full{position:fixed;inset:0;z-index:100;border-radius:0;border:0;display:flex;flex-direction:column}
+.viewer.full #stage{flex:1;height:auto}
+body.lock{overflow:hidden}
+
+/* lightbox */
+#lb{position:fixed;inset:0;z-index:200;background:rgba(251,250,246,.97);display:none;align-items:center;justify-content:center;padding:64px 16px 28px;cursor:zoom-out}
+#lb.open{display:flex}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;background:#fff;box-shadow:0 20px 60px -20px rgba(0,0,0,.25)}
+#lb p{position:absolute;top:20px;left:20px;right:76px;color:var(--mute);font-size:14px}
+#lb button{position:absolute;top:12px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:22px;cursor:pointer}
+
+footer{background:var(--band);color:var(--mute);font-size:14px;text-align:center}
+footer b{color:var(--ink);font-family:"Noto Serif TC",serif;font-size:22px;font-weight:500;letter-spacing:.1em;display:block;margin-bottom:10px}
+footer p+p{margin-top:8px}
+footer .wrap{max-width:720px}
+
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.split.rev{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.hero,.part{grid-template-columns:minmax(0,1fr)}.hero figure{order:-1}.hero figure img{aspect-ratio:4/3.6}.part .ph{order:-1}nav.toc .scroll{justify-content:flex-start}}
+@media (max-width:600px){
+  body{font-size:16px;line-height:1.85}
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}.g4.keep,.g2.keep{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dist li{grid-template-columns:minmax(0,1fr) auto}.dist .k{grid-column:1/-1;margin-bottom:-10px}
+  table{font-size:14px}th,td{padding:10px 12px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6em;color:var(--mute);font-size:13px}.stack td:empty{display:none}
+  #stage{height:64vh;min-height:340px}
+  .lbl{font-size:10.5px;padding:1px 6px}.lbl.minor{font-size:10px}
+  .hero figure::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.zoom img{transition:none}}
+
+/* sales site additions */
+nav.toc{position:sticky;top:0}
+nav.toc .scroll{justify-content:flex-start;max-width:1240px}
+nav.toc a.brand{font-family:"Noto Serif TC",serif;font-size:18px;color:var(--ink);letter-spacing:.12em;margin-right:auto;padding-left:0}
+nav.toc a.brand:hover{background:none}
+.head{margin-bottom:clamp(32px,4vw,52px);max-width:760px}
+.head .crumb{font-size:13px;color:var(--sage);margin-bottom:12px;letter-spacing:.15em}
+.hl>div{padding-top:20px;border-top:2px solid var(--wood)}
+.hl h3{font-size:20px;margin-bottom:8px}.hl p{color:var(--mute);font-size:15px}
+table.spec th{width:8em;background:none;font-size:14px;padding:16px 0;color:var(--mute)}
+table.spec td{padding:16px 0;font-weight:500}
+table.spec{background:none}
+.hero .facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.hero .facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){nav.toc a:not(.brand){padding:10px 12px}}
+
+/* story additions */
+.cover{position:relative;height:min(100svh,900px);min-height:520px;overflow:hidden}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 70%;animation:drift 20s ease-out both}
+@keyframes drift{from{transform:scale(1.08)}to{transform:scale(1)}}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(251,250,246,.78) 0%,rgba(251,250,246,.35) 34%,rgba(251,250,246,0) 55%)}
+.cover-txt{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:clamp(56px,10vh,120px) max(6vw,20px) 0}
+.cover .kicker{font-size:14px;color:var(--sage);letter-spacing:.2em}
+.cover h1{font-size:clamp(34px,5.6vw,66px);letter-spacing:.08em;line-height:1.35;margin:18px 0 18px;color:var(--ink)}
+.cover p{max-width:30em;color:#4f4c46}
+.cover .down{position:absolute;z-index:1;left:50%;bottom:28px;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);font-size:20px}
+.duo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center}
+.duo .quote{font-size:clamp(19px,2vw,22px);line-height:1.8;color:var(--ink)}
+.fig.wide .zoom img{aspect-ratio:21/9;object-fit:cover}
+.stats>div{padding-top:18px;border-top:1px solid var(--line)}
+.stats b{display:block;font-family:"Noto Serif TC",serif;font-size:clamp(28px,3vw,38px);font-weight:500;color:var(--wood);white-space:nowrap}
+.stats span{font-size:14px;color:var(--mute)}
+.mosaic{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto auto;gap:clamp(16px,2vw,24px)}
+.mosaic .m1{grid-row:1/3}
+.mosaic .m1 .zoom,.mosaic .m1 img{height:100%}
+.mosaic .m1 img{object-fit:cover}
+.mosaic .m1{display:flex;flex-direction:column}.mosaic .m1 .zoom{flex:1}
+.mosaic .m2 img,.mosaic .m3 img{aspect-ratio:4/3;object-fit:cover}
+@media (max-width:760px){.duo,.mosaic{grid-template-columns:minmax(0,1fr)}.mosaic .m1{grid-row:auto}.cover::after{background:linear-gradient(180deg,rgba(251,250,246,.85) 0%,rgba(251,250,246,.45) 45%,rgba(251,250,246,0) 70%)}.fig.wide .zoom img{aspect-ratio:4/3}}
+@media (prefers-reduced-motion:reduce){.cover img{animation:none}}
+
+.journey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.6vw,20px);counter-reset:j}
+.journey li{position:relative}
+.journey li:not(:last-child)::after{content:"→";position:absolute;right:calc(-1 * clamp(12px,1.6vw,20px) + 2px);top:calc(50% - 40px);color:var(--wood);font-size:14px;transform:translateX(50%)}
+.journey a{display:block;text-decoration:none;color:inherit}
+.journey img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px;margin-bottom:12px;transition:transform .4s}
+.journey a:hover img{transform:translateY(-4px)}
+.journey b{display:block;font-family:"Noto Serif TC",serif;font-weight:500;font-size:18px;letter-spacing:.08em}
+.journey span{display:block;font-size:14px;color:var(--mute);line-height:1.6}
+.closing{text-align:center;margin-top:clamp(72px,9vw,120px);padding-top:clamp(48px,6vw,72px);border-top:1px solid var(--line)}
+.closing p{font-family:"Noto Serif TC",serif;font-size:clamp(19px,2.2vw,24px);line-height:1.9;color:var(--mute)}
+.closing h2{font-size:clamp(34px,5vw,56px);letter-spacing:.14em;margin:28px 0 32px}
+.closing .btn{display:inline-flex;align-items:center;text-decoration:none;border-color:var(--wood);color:var(--wood);padding:0 26px}
+.closing .btn:hover{background:var(--wood);color:#fff}
+@media (max-width:900px){.journey{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:28px}.journey li:nth-child(3)::after{display:none}}
+@media (max-width:600px){.journey{grid-template-columns:repeat(2,minmax(0,1fr))}.journey li::after{display:none}}
+
+.recap{margin-top:clamp(56px,7vw,96px);padding-top:clamp(28px,3.5vw,40px);border-top:1px solid var(--line);display:grid;grid-template-columns:7em minmax(0,1fr);gap:16px 32px;align-items:baseline}
+.recap span{font-size:13px;color:var(--sage);letter-spacing:.15em}
+.recap p{font-family:"Noto Serif TC",serif;font-size:clamp(18px,2vw,22px);line-height:1.85;color:var(--ink);max-width:36em}
+@media (max-width:600px){.recap{grid-template-columns:minmax(0,1fr);gap:8px}}
+
+.photo-note{font-size:13px;color:#6a675f;margin-top:14px}
+.notice{background:var(--woodbg);border-radius:6px;padding:14px 18px;font-size:15px;margin:0 0 20px;color:var(--ink)}
+.notes{border-top:1px solid var(--line);padding-top:28px}
+.notes summary{font-family:"Noto Serif TC",serif;font-size:20px;cursor:pointer;min-height:44px}
+.notes ul{margin:12px 0 0;padding-left:1.2em;color:var(--mute);font-size:14.5px;line-height:1.9}
+
+/* timeline rulers */
+.timeline{margin-top:clamp(56px,7vw,96px);background:var(--paper);border-radius:8px;padding:clamp(24px,3vw,40px) clamp(20px,3vw,44px)}
+.timeline h3{font-size:22px;margin-bottom:8px}
+.ruler{position:relative;display:grid;grid-template-columns:3.5em minmax(0,1fr);align-items:center;gap:12px;padding:80px 0 92px}
+.ruler.drive{padding:70px 0 40px;border-top:1px dashed var(--line)}
+.ruler .mode{font-size:14px;color:var(--mute);writing-mode:horizontal-tb}
+.track{position:relative;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--wood),var(--sage))}
+.drive .track{background:repeating-linear-gradient(90deg,var(--sage) 0 14px,transparent 14px 22px)}
+.track .home{position:absolute;left:0;top:50%;transform:translate(-30%,-50%);width:40px;height:40px;border-radius:50%;background:var(--wood);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Noto Serif TC",serif;font-size:15px;box-shadow:0 0 0 6px var(--woodbg)}
+.stop{position:absolute;left:calc(6% + var(--p) * 92%);top:50%;width:0;height:0}
+.stop::before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:3px solid var(--wood);transition:transform .3s}
+.stop:hover::before{transform:scale(1.3)}
+.stop.hot::before{background:var(--wood)}
+.stop>b,.stop>span,.stop>i{position:absolute;left:0;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.35}
+.stop>b{font-family:"Noto Serif TC",serif;font-weight:500;font-size:20px;color:var(--wood)}
+.stop>span{font-size:14px}.stop>i{font-style:normal;font-size:12px;color:var(--mute)}
+.stop.up>b{bottom:58px}.stop.up>span{bottom:20px}.stop.up>span br+*{}
+.stop.up>i{bottom:-30px;display:none}
+.stop.dn>b{top:16px}.stop.dn>span{top:44px}.stop.dn>i{display:none}
+.stop.up>span{bottom:18px}.stop.up>b{bottom:40px}
+.stop.dn.hot>span{top:44px}
+.stop.first>b,.stop.first>span{transform:translateX(-25%)}
+.stop.last>b,.stop.last>span{transform:translateX(-90%)}
+.timeline .small{margin-top:8px}
+/* transit cards */
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:clamp(14px,1.8vw,22px)}
+.move{background:var(--paper);border-radius:10px;padding:22px 22px 20px;position:relative;transition:transform .35s,box-shadow .35s}
+.move:hover{transform:translateY(-6px);box-shadow:0 18px 36px -24px rgba(80,60,40,.45)}
+.move .ic{width:48px;height:48px;border-radius:50%;background:var(--woodbg);color:var(--wood);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.move .ic.sage{background:var(--sagebg);color:var(--sage)}
+.move svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.move .t b{font-family:"Noto Serif TC",serif;font-weight:500;font-size:clamp(44px,5vw,58px);line-height:1;color:var(--ink)}
+.move .t small{font-size:14px;color:var(--mute);margin-left:6px}
+.move p{margin-top:12px;font-weight:500;line-height:1.5}
+.move p span{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.move i{position:absolute;top:22px;right:20px;font-style:normal;font-size:13px;color:var(--mute);background:var(--bg);border-radius:99px;padding:2px 10px}
+.move.feat{background:var(--wood);color:#fff}
+.move.feat .ic{background:rgba(255,255,255,.18);color:#fff}
+.move.feat .t b,.move.feat p{color:#fff}.move.feat .t small,.move.feat p span{color:rgba(255,255,255,.8)}
+.move.feat i{background:rgba(255,255,255,.18);color:#fff}
+@media (max-width:640px){
+  .ruler{grid-template-columns:minmax(0,1fr);padding:16px 0 8px;gap:14px}
+  .ruler.drive{padding-top:36px}
+  .ruler .mode{text-align:center}
+  .track{width:4px;height:auto;min-height:var(--len,440px);margin-left:calc(50% - 2px);background:linear-gradient(180deg,var(--wood),var(--sage))}
+  .ruler.drive .track{--len:200px;background:repeating-linear-gradient(180deg,var(--sage) 0 14px,transparent 14px 22px)}
+  .track .home{left:50%;top:0;transform:translate(-50%,-40%)}
+  .stop{left:50%;top:calc(8% + var(--p) * 88%)}
+  .ruler .stop>b,.ruler .stop>span{transform:none;top:auto;bottom:auto;left:22px;right:auto;text-align:left;width:max-content}
+  .ruler .stop>b{top:-17px}.ruler .stop>span{top:11px}
+  .ruler .stop.dn>b,.ruler .stop.dn>span{left:auto;right:22px;text-align:right}
+  .ruler .stop.dn.hot>span{top:11px}
+  .moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.move.feat{grid-column:1/-1}.move{padding:18px 16px}.move i{top:16px;right:14px}.move .ic{width:42px;height:42px;margin-bottom:14px}
+}
+
+/* home bento */
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:clamp(12px,1.6vw,20px)}
+.tile{background:var(--paper);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:transform .35s,box-shadow .35s}
+.tile:hover{transform:translateY(-5px) rotate(-.4deg);box-shadow:0 18px 36px -24px rgba(80,60,40,.45)}
+.tile .lab{font-size:13px;color:var(--mute);letter-spacing:.08em}
+.tile b{font-family:"Noto Serif TC",serif;font-weight:500;font-size:clamp(36px,4vw,52px);line-height:1;color:var(--ink);white-space:nowrap}
+.tile b small{font-size:15px;color:var(--mute);margin-left:4px;font-family:"Noto Sans TC",sans-serif}
+.tile p{font-size:14px;color:var(--mute);line-height:1.6}
+.t-size{grid-column:span 2;grid-row:span 2;background:var(--wood);color:#fff;padding:28px 30px}
+.t-size b{font-size:clamp(96px,13vw,168px);color:#fff}
+.t-size b small,.t-size .lab,.t-size p{color:rgba(255,255,255,.85)}
+.t-size b small{font-size:22px}
+.t-plan{grid-row:span 2;background:var(--sagebg);align-items:center;justify-content:center;padding:22px}
+.pin{margin:0;background:#fff;padding:10px 10px 6px;box-shadow:0 10px 24px -14px rgba(0,0,0,.35);transform:rotate(-2.5deg);position:relative;max-width:220px;transition:transform .4s}
+.pin::before{content:"";position:absolute;top:-10px;left:50%;width:70px;height:22px;transform:translateX(-50%) rotate(3deg);background:rgba(232,214,190,.85)}
+.t-plan:hover .pin{transform:rotate(0) scale(1.03)}
+.pin .zoom{border:0;border-radius:0}
+.pin figcaption{font-size:12px;text-align:center;margin-top:6px}
+.t-open{background:var(--sage);color:#fff}
+.t-open b{color:#fff;font-size:clamp(32px,3.4vw,44px)}.t-open .lab,.t-open p{color:rgba(255,255,255,.88)}
+.t-fee{grid-column:1/-1}
+.t-fee b{font-size:clamp(34px,3.6vw,46px)}
+.t-car{grid-column:span 2;background:var(--woodbg)}
+.t-car b{font-size:clamp(30px,3.2vw,40px);color:var(--wood)}
+/* imagine collage */
+.imagine{margin-top:clamp(72px,9vw,120px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto;gap:clamp(12px,1.6vw,20px);align-items:stretch}
+.imagine-txt{grid-column:1;grid-row:1;align-self:end;padding:8px 8px 12px 0}
+.imagine-txt .lab{font-size:13px;color:var(--sage);letter-spacing:.15em}
+.imagine-txt h3{font-size:clamp(26px,3vw,34px);font-weight:500;margin:10px 0 12px}
+.imagine-txt p{color:var(--mute)}.imagine-txt .small{margin-top:12px}
+.cl{margin:0;position:relative;border-radius:10px;overflow:hidden}
+.cl .zoom{border:0;border-radius:10px;height:100%}
+.cl img{width:100%;height:100%;object-fit:cover;transition:transform .7s}
+.cl:hover img{transform:scale(1.05)}
+.cl figcaption{position:absolute;left:14px;bottom:14px;margin:0;background:rgba(255,255,255,.9);color:var(--ink);font-size:13px;padding:3px 12px;border-radius:99px;pointer-events:none}
+.c1{grid-column:2;grid-row:1/3;min-height:420px}
+.c2{grid-column:3;grid-row:1;min-height:250px}
+.c3{grid-column:1;grid-row:2;min-height:250px}
+.c4{grid-column:3;grid-row:2;min-height:250px}
+@media (max-width:900px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .t-plan{grid-row:span 2}
+  .imagine{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .imagine-txt{grid-column:1/-1;grid-row:auto}
+  .c1{grid-column:1/-1;grid-row:auto;min-height:0;aspect-ratio:16/10}
+  .c2,.c3,.c4{grid-column:auto;grid-row:auto;min-height:0;aspect-ratio:4/3}
+  .c4{grid-column:1/-1;aspect-ratio:16/9}
+}
+@media (max-width:520px){
+  .t-size{padding:22px}
+  .t-plan{grid-column:span 2;grid-row:auto}
+  .tile{padding:16px}
+  .t-fee,.t-car{grid-column:span 2}
+}
+
+.feature-photo{position:relative;margin-top:clamp(56px,7vw,96px)}
+.feature-photo .fig.wide .zoom img{aspect-ratio:21/9}
+.overlay-quote{position:absolute;right:clamp(16px,3vw,40px);bottom:clamp(48px,5vw,72px);color:#fff;font-family:"Noto Serif TC",serif;font-size:clamp(18px,2.2vw,26px);line-height:1.7;text-align:right;text-shadow:0 2px 12px rgba(0,0,0,.45);pointer-events:none}
+.view-real{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(14px,2vw,24px);margin-top:clamp(40px,5vw,64px);align-items:start}
+.view-real img{aspect-ratio:4/3;object-fit:cover}
+.now{margin-top:clamp(64px,8vw,104px)}
+.now-head{margin-bottom:20px}.now-head .lab{font-size:13px;color:var(--sage);letter-spacing:.15em}
+.now-head h3{font-size:clamp(22px,2.4vw,28px);font-weight:500;margin:8px 0 6px}
+.now-row{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.now-row>figure{flex:0 0 min(42%,440px);scroll-snap-align:start}
+.now-row>figure{flex-basis:min(36%,420px)}
+.now-row img{aspect-ratio:4/3;object-fit:cover}
+@media (max-width:760px){.view-real{grid-template-columns:minmax(0,1fr)}.now-row>figure,.now-row>figure:first-child{flex-basis:82%}.feature-photo .fig.wide .zoom img{aspect-ratio:4/3}.overlay-quote{bottom:56px}}
+.end-photo .zoom img{aspect-ratio:21/9;object-fit:cover}
+@media (max-width:760px){.end-photo .zoom img{aspect-ratio:4/3}}
+
+.end-cover{position:relative;min-height:min(100svh,920px);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;text-align:center}
+.end-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.end-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--bg) 0%,rgba(251,250,246,0) 22%,rgba(251,250,246,0) 38%,rgba(251,250,246,.72) 60%,rgba(251,250,246,.94) 78%,var(--bg) 100%)}
+.end-txt{position:relative;z-index:1;max-width:760px;padding:0 max(6vw,20px) clamp(56px,9vh,104px)}
+.end-txt .crumb{font-size:13px;color:var(--sage);letter-spacing:.15em;margin-bottom:12px}
+.end-txt h2{font-size:clamp(30px,4.4vw,48px)}
+.end-txt .lead{margin:16px auto 0;color:#4f4c46;font-family:"Noto Serif TC",serif;font-size:clamp(17px,2vw,21px);line-height:1.9}
+.end-txt .brandline{font-family:"Noto Serif TC",serif;font-size:clamp(28px,4vw,44px);letter-spacing:.14em;margin:clamp(28px,4vw,44px) 0 24px}
+.end-txt .btn{display:inline-flex;align-items:center;text-decoration:none;border-color:var(--wood);color:var(--wood);padding:0 26px;background:rgba(255,255,255,.7)}
+.end-txt .btn:hover{background:var(--wood);color:#fff}
+.end-txt .photo-note{margin-top:24px}
+@media (max-width:600px){.end-cover{min-height:88svh}.end-cover::after{background:linear-gradient(180deg,var(--bg) 0%,rgba(251,250,246,0) 18%,rgba(251,250,246,0) 30%,rgba(251,250,246,.8) 52%,rgba(251,250,246,.96) 70%,var(--bg) 100%)}}
+</style>
+
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div id="dock">
-<div id="views">
-  <button data-view="top">平面俯視</button>
-  <button data-view="north">北向立面</button>
-  <button data-view="south">南向立面</button>
-  <span class="sep"></span>
-  <button data-view="entry">玄關</button>
-  <button data-view="living">客廳</button>
-  <button data-view="dining">餐廳</button>
-  <button data-view="kitchen">廚房</button>
-  <button data-view="master">主臥</button>
-  <button data-view="closet">更衣間</button>
-  <button data-view="second">次臥</button>
-  <button data-view="study">書房</button>
-  <button data-view="balcony">陽台</button>
-  <span class="sep"></span>
-  <button class="opt on" data-wall="2800">全高牆</button>
-  <button class="opt" data-wall="1100">半高牆</button>
-  <button class="opt on" id="lblBtn">房間標籤</button>
-  <button class="opt" id="spin">自動旋轉</button>
-</div>
-</div>
-<div id="err">3D 函式庫載入失敗，請確認網路後重新整理。</div>
+
+<nav class="toc" aria-label="網站選單"><div class="scroll">
+  <a class="brand" href="#top">寶億蒔尚</a>
+  <a href="#qingpu">青埔</a><a href="#transit">交通</a><a href="#park">書法公園</a><a href="#building">建案</a><a href="#view">視野</a><a href="#home">格局</a><a href="#tour">3D 參觀</a><a href="#parking">車位</a>
+</div></nav>
+
+<!-- 序：生活方式 -->
+<header class="cover" id="top">
+  <img src="img/cover-park.jpg" alt="書法公園一帶的湖畔草地，民眾在草地上野餐">
+  <div class="cover-txt">
+    <div class="kicker">桃園青埔・寶億蒔尚 A1-6F</div>
+    <h1>在青埔，<br>把日子過得慢一點</h1>
+    <p>從一座城市的節奏，到一條散步的路，再回到一個家。</p>
+    <p class="photo-note">首圖為書法公園一帶實拍，非本物件窗景</p>
+  </div>
+  <a class="down" href="#qingpu" aria-label="往下閱讀">↓</a>
+</header>
+
+<main>
+<!-- 第一章 青埔 -->
+<section class="band" id="qingpu"><div class="wrap">
+  <header class="head"><div class="crumb">遠景　城市</div><h2>青埔，一座把綠地放在前面的城市</h2>
+    <p class="lead">桃園航空城的低密度住宅區，道路寬 40 米、兩側再退縮至少 6 米，建築之間至少相隔 52 米。（依 2026 年 10 月查詢之都市計畫資料）</p></header>
+  <div class="duo">
+    <figure class="fig photo tall"><button class="zoom" data-cap="青埔地區街景實拍（非本物件周邊之距離示意）"><img src="img/life-lawn.jpg" alt="青埔水岸邊的草坡與藍天" loading="lazy"></button><figcaption>青埔地區街景實拍</figcaption></figure>
+    <div class="duo-txt">
+      <p class="quote">百貨、學校與日常採買，<br>都在步行或短程車程之內。</p>
+    </div>
+  </div>
+  <div class="timeline">
+    <h3>從家門出發，走路多久？</h3>
+    <div class="ruler walk">
+      <span class="mode">步行</span>
+      <div class="track">
+        <span class="home">家</span>
+        <div class="stop up first" style="--p:.038"><b>1 分</b><span>7-ELEVEn</span><i>50 m</i></div>
+        <div class="stop dn" style="--p:.077"><b>2 分</b><span>書法公園</span><i>160 m</i></div>
+        <div class="stop up" style="--p:.31"><b>8 分</b><span>大園國際高中</span><i>550 m</i></div>
+        <div class="stop dn hot" style="--p:.46"><b>12 分</b><span>華泰名品城<br>青園國小</span><i>800 m</i></div>
+        <div class="stop up last" style="--p:1"><b>26 分</b><span>青埔國中</span><i>1.8 km</i></div>
+      </div>
+    </div>
+    <div class="ruler drive">
+      <span class="mode">開車</span>
+      <div class="track">
+        <span class="home">家</span>
+        <div class="stop up" style="--p:.31"><b>4 分</b><span>全聯</span><i>1.1 km</i></div>
+        <div class="stop up last" style="--p:1"><b>13 分</b><span>Costco</span><i>8.5 km</i></div>
+      </div>
+    </div>
+    <p class="small">時間與距離為估算值。所列學校為鄰近學校，非學區保證；學區以桃園市政府教育局當年度公告為準。</p>
+  </div>
+  <div class="feature-photo"><figure class="fig photo wide"><button class="zoom" data-cap="週末傍晚，在水岸草地上搭起帳篷"><img src="img/lawn-tent.jpg" alt="傍晚的水岸草地上一頂帳篷，天空滿是晚霞" loading="lazy"></button><figcaption>週末傍晚，在水岸草地上搭起帳篷</figcaption></figure><p class="overlay-quote">週末不用出城，<br>草地上就是一場小露營。</p></div>
+  <div class="split rev" style="margin-top:clamp(64px,8vw,112px);align-items:center">
+    <div>
+      <h3 style="font-size:22px;margin-bottom:12px">周邊的都市計畫</h3>
+      <p class="lead" style="margin-top:0">基地面向航空城低密度住宅區，依目前都市計畫，周邊建築高度受管制，約為 7、8 樓。都市計畫可能依法變更，以上非未來景觀之保證，請以主管機關最新公告為準。</p>
+    </div>
+    <figure class="fig"><button class="zoom" data-cap="桃園航空城都市計劃圖"><img src="img/aerocity.jpg" alt="桃園航空城都市計劃圖，標示寶億蒔尚位置" loading="lazy"></button><figcaption>圖片來源：桃園市政府都市計畫地理資訊服務網</figcaption></figure>
+  </div>
+  <aside class="recap"><span>駐足</span><p>寬路、大棟距的低密度規劃，加上步行可到的百貨與學校，青埔是一座生活機能完整的新市鎮。</p></aside>
+</div></section>
+
+<!-- 第二章 交通 -->
+<section class="band alt" id="transit"><div class="wrap">
+  <header class="head"><div class="crumb">行旅　交通</div><h2>捷運、高鐵、國道，出門的方式都很從容</h2>
+    <p class="lead">步行 7 分鐘到捷運 A17 領航站，開車約 5.5 分鐘到桃園高鐵站、6 分鐘上大竹交流道。往台北、往機場、往南部，都是同一個起點。</p></header>
+  <div class="moves">
+    <div class="move feat"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M8 20l2-4M16 20l-2-4"/><circle cx="9" cy="13" r=".6"/><circle cx="15" cy="13" r=".6"/></svg></div><div class="t"><b>7</b><small>分鐘</small></div><p><span>步行到</span>捷運 A17 領航站</p><i>650 m</i></div>
+    <div class="move"><div class="ic sage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c1-6 6-9 13-9h2l5 6v3z"/><path d="M2 19h20M8 10h5"/></svg></div><div class="t"><b>5.5</b><small>分鐘</small></div><p><span>開車到</span>桃園高鐵站</p><i>1.7 km</i></div>
+    <div class="move"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 10v3M12 16v3"/></svg></div><div class="t"><b>6</b><small>分鐘</small></div><p><span>開車上</span>大竹交流道</p><i>3 km</i></div>
+    <div class="move"><div class="ic sage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 11h16M8 17v3M16 17v3"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/></svg></div><div class="t"><b>2</b><small>分鐘</small></div><p><span>步行到</span>大成大智路口公車站</p><i>160 m</i></div>
+    <div class="move"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M14 6h3"/></svg></div><div class="t"><b>0</b><small>分鐘</small></div><p><span>YouBike</span>目前設於社區樓下</p><i>下樓就騎</i></div>
+  </div>
+  <div class="split" style="margin-top:clamp(40px,5vw,64px);align-items:center">
+    <figure class="fig"><button class="zoom" data-cap="寶億蒔尚周邊地圖（示意）"><img src="img/map.jpg" alt="寶億蒔尚周邊地圖" loading="lazy"></button></figure>
+    <div>
+      <p class="quote">早上沿著林蔭走去搭機捷，<br>週末開車 5.5 分鐘接上高鐵。</p>
+      <p class="small" style="margin-top:16px">時間與距離為估算值，依路線與路況而異。</p>
+    </div>
+  </div>
+  <aside class="recap"><span>駐足</span><p>步行可到捷運，開車數分鐘可到高鐵與國道，往台北、往機場、往南部都很便利。</p></aside>
+</div></section>
+
+<!-- 第三章 書法公園 -->
+<section class="band" id="park"><div class="wrap">
+  <header class="head"><div class="crumb">近處　街區</div><h2>走 2 分鐘，就到書法公園</h2>
+    <p class="lead">距離書法公園約 160 公尺，步行約 2 分鐘，是散步、跑步、帶孩子放電的地方。附近 50 公尺有 7-ELEVEn。</p></header>
+  <figure class="fig photo wide"><button class="zoom" data-cap="書法公園"><img src="img/calligraphy-park.jpg" alt="書法公園的黑色建築群與草原" loading="lazy"></button><figcaption>書法公園　160 m・步行 2 分</figcaption></figure>
+  <div class="grid g2" style="margin-top:clamp(24px,3vw,36px)">
+    <figure class="fig photo"><button class="zoom" data-cap="青埔地區傍晚實拍"><img src="img/qingpu-lake.jpg" alt="青埔地區傍晚的水岸與倒影" loading="lazy"></button><figcaption>青埔地區傍晚實拍</figcaption></figure>
+    <figure class="fig photo"><button class="zoom" data-cap="樹下水岸邊的鵝群"><img src="img/park-geese.jpg" alt="傍晚水岸邊樹蔭下休息的白鵝" loading="lazy"></button><figcaption>樹下水岸邊的鵝群</figcaption></figure>
+  </div>
+  <aside class="recap"><span>駐足</span><p>步行約 2 分鐘就能到書法公園，散步與運動都很方便。</p></aside>
+</div></section>
+
+<!-- 第四章 建案 -->
+<section class="band alt" id="building"><div class="wrap">
+  <header class="head"><div class="crumb">抵達　建築</div><h2>寶億蒔尚，43 戶的小社區</h2>
+    <p class="lead">石材、木色格柵與暖光，2 棟、地上 7 層的低樓層住宅。由寶億建設投資興建、壢都營造施工、徐瑞燦建築師事務所設計。</p></header>
+  <div class="mosaic">
+    <figure class="fig photo m1"><button class="zoom" data-cap="寶億蒔尚 傍晚外觀"><img src="img/facade-dusk.jpg" alt="寶億蒔尚傍晚外觀，陽台燈光亮起" loading="lazy"></button><figcaption>傍晚亮燈的立面</figcaption></figure>
+    <figure class="fig photo m2"><button class="zoom" data-cap="寶億蒔尚 白天外觀"><img src="img/cover.jpg" alt="寶億蒔尚白天外觀" loading="lazy"></button><figcaption>白天外觀</figcaption></figure>
+    <figure class="fig photo m3"><button class="zoom" data-cap="社區入口石牆與庭園"><img src="img/entrance.jpg" alt="社區入口的石牆、植栽與燈光" loading="lazy"></button><figcaption>入口石牆與庭園</figcaption></figure>
+  </div>
+  <div class="grid g4 keep stats" style="margin-top:clamp(48px,6vw,80px)">
+    <div><b>360.36 坪</b><span>基地面積</span></div>
+    <div><b>43 戶</b><span>住家，另有 2 戶店面</span></div>
+    <div><b>7F／B3</b><span>地上 7 層、地下 3 層</span></div>
+    <div><b>34%</b><span>公設比</span></div>
+  </div>
+  <div class="grid g3" style="margin-top:clamp(40px,5vw,64px)">
+    <div class="card"><h3>公共設施</h3><p>接待大廳、空中花園、健身房、兒童遊戲區。</p><p class="small">公共設施之位置、面積與用途以使用執照及竣工圖說為準。</p></div>
+    <div class="card"><h3>管理服務</h3><p>目前由揚庭物業派駐總幹事協助行政與代收包裹；本社區無 24 小時保全。</p><p class="small">物業廠商由管委會決定，日後可能更換。</p></div>
+    <div class="card hi"><h3>營造團隊</h3><p>營造商壢都營造為甲級營造廠，成立逾 25 年，曾以其他建案獲 2007 年第 9 屆國家建築金質獎（非本建案獲獎）。</p></div>
+  </div>
+  <h3 style="margin:clamp(56px,7vw,88px) 0 18px;font-size:22px">建材設備</h3>
+  <div class="grid g3">
+    <div class="card"><h3>智能與安全</h3><p>10 吋雲端智能主機與影像對講、FIBARO 智能家居、Yale 電子鎖、智慧包裹櫃。</p></div>
+    <div class="card"><h3>廚房與淨水</h3><p>德國倍世 BWT 全自動反洗砂濾系統、櫻花淨水器、SVAGO 半嵌式洗碗機、櫻花微烤爐。</p></div>
+    <div class="card"><h3>衛浴與門窗</h3><p>主浴室 HCG 智慧型超級馬桶，TOTO 洗臉盆、龍頭與淋浴，Panasonic 暖風機；奧達·西堤降噪地板、5mm + 5mm 膠合玻璃。</p></div>
+  </div>
+  <aside class="recap"><span>駐足</span><p>2 棟 43 戶、地上 7 層，配有物業服務與品牌設備。</p></aside>
+</div></section>
+
+<!-- 第五章 視野 -->
+<section class="band" id="view"><div class="wrap">
+  <header class="head"><div class="crumb">高處　六樓</div><h2>次頂樓，一層只有四戶</h2>
+    <p class="lead">A1 位於 6 樓邊間，單梯、僅一面臨戶。雙面採光；依 2026 年 10 月現況，前方尚無建物，向前為綠地。前方土地未來仍可能依法開發，景觀會隨之改變。</p></header>
+  <div class="grid g4 keep stats">
+    <div><b>6F</b><span>地上 7 層・次頂樓</span></div>
+    <div><b>4 戶</b><span>同層戶數・單梯</span></div>
+    <div><b>1 面</b><span>臨戶</span></div>
+    <div><b>雙面</b><span>採光</span></div>
+  </div>
+  <div class="view-real">
+    <figure class="fig photo v1"><button class="zoom" data-cap="A1-6F 現況實拍：客廳與陽台窗景"><img src="img/unit-living.jpg" alt="A1-6F 現況空屋，客廳大面窗與陽台，可見窗外景色" loading="lazy"></button><figcaption>A1-6F 現況實拍：客廳與陽台窗景</figcaption></figure>
+    <figure class="fig photo v2"><button class="zoom" data-cap="A1-6F 現況實拍：雙窗房間"><img src="img/unit-room2.jpg" alt="A1-6F 現況房間，兩扇窗戶看向戶外" loading="lazy"></button><figcaption>A1-6F 現況實拍：雙窗房間</figcaption></figure>
+  </div>
+  <p class="small" style="margin-top:14px">本物件現況實拍，窗外景觀依拍攝當時現況，未來可能隨周邊開發改變。</p>
+  <aside class="recap"><span>駐足</span><p>次頂樓、單梯四戶、雙面採光，是這一戶最主要的特色。</p></aside>
+</div></section>
+
+<!-- 第六章 格局 -->
+<section class="band alt" id="home"><div class="wrap">
+  <header class="head"><div class="crumb">歸處　家</div><h2>44 坪的空白，留給你決定怎麼住</h2>
+    <p class="lead">A1-6F 現況為開放式格局，可依生活需求規劃隔間。</p></header>
+  <div class="bento">
+    <div class="tile t-size"><span class="lab">權狀坪數</span><b>44<small>坪</small></b><p>含公共設施，公設比 34%</p></div>
+    <div class="tile t-plan"><figure class="pin"><button class="zoom" data-cap="當層平面圖（橘色範圍為 A1 戶）"><img src="img/plan-floor.jpg" alt="當層平面圖，標示 A1 戶位置" loading="lazy"></button><figcaption>當層平面，橘色為 A1</figcaption></figure></div>
+    <div class="tile t-open"><span class="lab">現況格局</span><b>開放式</b><p>前後陽台，隔間自己決定</p></div>
+    <div class="tile"><span class="lab">房間淨高</span><b>3<small>米</small></b><p>約略值，依建商資料、未含裝修</p></div>
+    <div class="tile"><span class="lab">樓層</span><b>6<small>F</small></b><p>地上 7 層的次頂樓</p></div>
+    <div class="tile"><span class="lab">同層</span><b>4<small>戶</small></b><p>單梯，邊間雙面採光</p></div>
+    <div class="tile t-car"><span class="lab">車位</span><b>B3<small>汽車</small>　B2<small>機車</small></b><p>類別與產權登記以權狀及契約為準</p></div>
+    <div class="tile t-fee"><span class="lab">管理費</span><b>5,440<small>元／月</small></b><p>住家每坪 110 元＋汽車位 500 元＋機車位 100 元；依管委會現行決議，日後可能調整</p></div>
+  </div>
+  <p class="small" style="margin-top:16px">主建物、附屬建物、共有部分及車位之坪數明細，以建物所有權狀為準。</p>
+
+  <div class="now">
+    <div class="now-head"><span class="lab">現況實拍</span><h3>現況：木紋地板、白牆、大窗</h3><p class="small">以下為本物件現況照片；地面綠色膠帶為現場放樣標記。</p></div>
+    <div class="now-row">
+      <figure class="fig photo"><button class="zoom" data-cap="附衛浴的房間"><img src="img/unit-room1.jpg" alt="A1-6F 現況房間，可見衛浴門" loading="lazy"></button><figcaption>附衛浴的房間</figcaption></figure>
+      <figure class="fig photo"><button class="zoom" data-cap="臨窗房間"><img src="img/unit-room3.jpg" alt="A1-6F 現況房間，一扇窗戶" loading="lazy"></button><figcaption>臨窗房間</figcaption></figure>
+      <figure class="fig photo"><button class="zoom" data-cap="衛浴與走道"><img src="img/unit-room4.jpg" alt="A1-6F 現況空間，可見衛浴與房門" loading="lazy"></button><figcaption>衛浴與走道</figcaption></figure>
+    </div>
+  </div>
+  <div class="imagine">
+    <div class="imagine-txt">
+      <span class="lab">一種可能的住法</span>
+      <h3>如果，隔成三房</h3>
+      <p>木質、留白與大片窗景，這是其中一種規劃想像。</p>
+      <p class="small">以下為三房裝潢規劃模擬，非現況，亦不包含於交屋內容。</p>
+    </div>
+    <figure class="cl c1"><button class="zoom" data-cap="客廳（規劃模擬）"><img src="img/render-living.jpg" alt="客廳模擬圖" loading="lazy"></button><figcaption>客廳</figcaption></figure>
+    <figure class="cl c2"><button class="zoom" data-cap="客廳與窗景（規劃模擬）"><img src="img/render-window.jpg" alt="客廳與窗景模擬圖" loading="lazy"></button><figcaption>窗邊</figcaption></figure>
+    <figure class="cl c3"><button class="zoom" data-cap="餐廳（規劃模擬）"><img src="img/render-dining.jpg" alt="餐廳模擬圖" loading="lazy"></button><figcaption>餐廳</figcaption></figure>
+    <figure class="cl c4"><button class="zoom" data-cap="書房（規劃模擬）"><img src="img/render-study.jpg" alt="書房模擬圖" loading="lazy"></button><figcaption>書房</figcaption></figure>
+  </div>
+  <aside class="recap"><span>駐足</span><p>權狀 44 坪、現況為開放式格局，可依需求規劃；附 B3 汽車位與 B2 機車位。</p></aside>
+</div></section>
+
+<!-- 3D -->
+<section class="band" id="tour"><div class="wrap">
+  <header class="head"><div class="crumb">走進來看看</div><h2>3D 室內參觀</h2><p class="lead">切換俯視、立面與各空間視角；拖曳旋轉，雙指或滾輪縮放。</p></header>
+  <p class="notice">此 3D 模型為三房（含更衣間、儲藏室）的規劃示意，非現況格局；現況為開放式格局。家具、隔間與尺寸僅供參考。</p>
+  <div class="viewer" id="viewer">
+    <div class="vtop"><p>拖曳旋轉 ・ 右鍵或雙指平移</p><button type="button" class="btn" id="fullBtn">全螢幕</button></div>
+    <div id="stage"><div class="load">3D 模型載入中…</div><div class="hint">點一下畫面後可用滾輪縮放</div><div class="err">3D 函式庫載入失敗，請確認網路後重新整理。</div></div>
+    <div id="views">
+      <button data-view="top">平面俯視</button>
+      <button data-view="north">北向立面</button>
+      <button data-view="south">南向立面</button>
+      <span class="sep"></span>
+      <button data-view="entry">玄關</button>
+      <button data-view="living">客廳</button>
+      <button data-view="dining">餐廳</button>
+      <button data-view="kitchen">廚房</button>
+      <button data-view="master">主臥</button>
+      <button data-view="closet">更衣間</button>
+      <button data-view="second">次臥</button>
+      <button data-view="study">書房</button>
+      <button data-view="balcony">陽台</button>
+      <span class="sep"></span>
+      <button class="opt on" data-wall="2800">全高牆</button>
+      <button class="opt" data-wall="1100">半高牆</button>
+      <button class="opt on" id="lblBtn">房間標籤</button>
+      <button class="opt" id="spin">自動旋轉</button>
+    </div>
+  </div>
+</div></section>
+
+<!-- 車位 -->
+<section class="band alt" id="parking"><div class="wrap">
+  <header class="head"><div class="crumb">返程　車位</div><h2>車位靠近電梯間</h2></header>
+  <div class="split" style="align-items:center">
+    <figure class="fig photo"><button class="zoom" data-cap="B3 2 號車位現場"><img src="img/park-photo.jpg" alt="B3 2 號車位現場照片" loading="lazy"></button><figcaption>B3 2 號車位現場</figcaption></figure>
+    <ul class="pts">
+      <li><b>汽車位：B3 柱邊 2 號</b><span>坡道平面車位、邊柱位置、距離電梯間近</span></li>
+      <li><b>機車位：B2 柱邊 26 號</b></li>
+      <li><b>柏油地面</b></li>
+      <li><b>預留電動車充電共用線槽</b><span>位於 B1 至 B3 公共車道上方；僅為線槽，充電設備需自行向管委會申請、經專業人員評估後自費施工</span></li>
+    </ul>
+    <p class="small" style="grid-column:1/-1">車位類別（法定、獎勵或自行增設）、產權登記方式及尺寸，以權狀、使用執照及契約為準。</p>
+  </div>
+  <aside class="recap"><span>駐足</span><p>B3 坡道平面汽車位位於邊柱、靠近電梯間，另有 B2 機車位。</p></aside>
+</div></section>
+<!-- 收尾 -->
+<section class="end-cover" id="end">
+  <img src="img/street-trees.jpg" alt="兩側綠樹成蔭的青埔街道" loading="lazy">
+  <div class="end-txt">
+    <div class="crumb">回望</div>
+    <h2>從一座城市，回到一扇窗</h2>
+    <p class="lead">走過城市、街區與公園，<br>沿著林蔭，回到六樓，回到自己的家。</p>
+    <div class="brandline">寶億蒔尚 A1-6F</div>
+    <a class="btn" href="#tour">再看一次 3D 室內</a>
+    <p class="photo-note">背景為青埔林蔭街道實拍</p>
+  </div>
+</section>
+<section class="band" id="notes" style="padding-top:0"><div class="wrap">
+  <details class="notes" open><summary>購屋須知</summary>
+  <ul>
+    <li>本網站資料整理自 2026.10.07 版購屋資料，實際內容以建物所有權狀、使用執照、竣工圖說及買賣契約為準。</li>
+    <li>距離與時間為估算值，依地圖路線與路況而異；周邊設施（含 YouBike 站點）可能變動。</li>
+    <li>都市計畫、建築高度管制與周邊土地開發可能依法變更，網站所述景觀與棟距非未來之保證。</li>
+    <li>本物件位於桃園航空城計畫範圍，鄰近桃園國際機場，可能受航空器噪音影響；是否位於航空噪音防制區，請向桃園市政府環境保護局查詢。</li>
+    <li>3D 模型與室內情境圖為規劃示意，非現況，亦不屬交屋內容；現況為開放式格局。</li>
+    <li>網站中的戶外照片為周邊環境實拍，非本物件窗景；室內實拍為本物件現況，窗外景觀依拍攝當時現況。</li>
+    <li>管理費、物業廠商依管委會決議，日後可能調整或更換。</li>
+  </ul></details>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <b>寶億蒔尚 A1-6F</b>
+  <p>桃園市大園區領航北路四段</p>
+  
+</div></footer>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="圖片放大"><p id="lbCap"></p><img id="lbImg" alt=""><button type="button" aria-label="關閉">×</button></div>
+
+<script>
+{
+  // 圖片放大
+  const lb = document.getElementById('lb'), li = document.getElementById('lbImg'), lc = document.getElementById('lbCap');
+  let last = null;
+  document.querySelectorAll('.zoom').forEach(b => b.addEventListener('click', () => {
+    const im = b.querySelector('img'); last = b;
+    li.src = im.src; li.alt = im.alt; lc.textContent = b.dataset.cap || im.alt;
+    lb.classList.add('open'); document.body.classList.add('lock'); lb.querySelector('button').focus();
+  }));
+  const closeLb = () => { lb.classList.remove('open'); document.body.classList.remove('lock'); last && last.focus(); };
+  lb.addEventListener('click', closeLb);
+
+  // 輪播（若存在）
+  const gal = document.getElementById('gal');
+  if (gal) {
+    const step = d => { const f = gal.querySelector('figure'); gal.scrollBy({left: d * (f.offsetWidth + 14), behavior: 'smooth'}); };
+    document.getElementById('gPrev').onclick = () => step(-1);
+    document.getElementById('gNext').onclick = () => step(1);
+    gal.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  }
+
+  // 目錄高亮
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const ioNav = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+  }), {rootMargin: '-40% 0px -55% 0px'});
+  ['qingpu', 'transit', 'park', 'building', 'view', 'home', 'tour', 'parking'].forEach(id => ioNav.observe(document.getElementById(id)));
+
+  // 3D：程式內嵌於下方 module；若 three.js 無法從 CDN 載入則顯示錯誤
+  const stage = document.getElementById('stage'), viewer = document.getElementById('viewer'), fullBtn = document.getElementById('fullBtn');
+  addEventListener('load', () => setTimeout(() => {
+    if (!window.__three_ok) { const l = stage.querySelector('.load'); l && l.remove(); stage.querySelector('.err').style.display = 'flex'; }
+  }, 10000));
+  const setFull = on => {
+    viewer.classList.toggle('full', on); document.body.classList.toggle('lock', on);
+    fullBtn.textContent = on ? '離開全螢幕' : '全螢幕';
+    window.__room3d && window.__room3d.zoom(on);
+  };
+  fullBtn.onclick = () => setFull(!viewer.classList.contains('full'));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (lb.classList.contains('open')) closeLb(); else if (viewer.classList.contains('full')) setFull(false);
+  });
+}
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+window.__three_ok = true;
+function init3d() {
+  const ld = document.querySelector('#stage .load'); if (ld) ld.remove();
 
 // ---------- 座標：平面圖 mm，x 向東、y 向南（圖面往下） ----------
 const OX = 5751, OY = 5077.5, MM = 0.001;
 const cx = x => (x - OX) * MM, cz = y => (y - OY) * MM;
 
+const stage = document.getElementById('stage');
+const SW = () => Math.max(1, stage.clientWidth), SH = () => Math.max(1, stage.clientHeight);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xeceef1);
 const renderer = new THREE.WebGLRenderer({antialias: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(SW(), SH());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-document.body.appendChild(renderer.domElement);
+stage.appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer();
-labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.setSize(SW(), SH());
 Object.assign(labelRenderer.domElement.style, {position: 'absolute', top: '0', left: '0', pointerEvents: 'none'});
-document.body.appendChild(labelRenderer.domElement);
+stage.appendChild(labelRenderer.domElement);
 
-const fovFor = () => innerWidth / innerHeight < 1 ? 60 : 42;
-const camera = new THREE.PerspectiveCamera(fovFor(), innerWidth / innerHeight, 0.05, 200);
+const fovFor = () => SW() / SH() < 1 ? 60 : 42;
+const camera = new THREE.PerspectiveCamera(fovFor(), SW() / SH(), 0.05, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI / 2 - 0.03;
@@ -623,7 +1269,8 @@ function setView(k, instant = false) {
   anim = instant ? null : {from, to, t0: performance.now(), dur: 900};
   if (instant) { camera.position.copy(to.p); controls.target.copy(to.t); }
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === k));
-  const btn = document.querySelector(`[data-view="${k}"]`); btn && btn.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'});
+  const btn = document.querySelector(`[data-view="${k}"]`), bar = document.getElementById('views');
+  if (btn && bar) bar.scrollTo({left: btn.offsetLeft - bar.clientWidth / 2 + btn.offsetWidth / 2, behavior: 'smooth'});
 }
 function stepAnim(now) {
   if (!anim) return;
@@ -645,12 +1292,29 @@ controls.autoRotateSpeed = 1.2;
 const lblBtn = document.getElementById('lblBtn');
 lblBtn.onclick = () => { const v = !lblBtn.classList.contains('on'); lblBtn.classList.toggle('on', v); labels.forEach(o => o.visible = v); };
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.fov = fovFor(); camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
-});
-renderer.setAnimationLoop((now) => { stepAnim(now); controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera); });
+const fit = () => {
+  camera.aspect = SW() / SH(); camera.fov = fovFor(); camera.updateProjectionMatrix();
+  renderer.setSize(SW(), SH()); labelRenderer.setSize(SW(), SH());
+};
+const ro3d = new ResizeObserver(fit); ro3d.observe(stage);
+let visible = true;
+const io3d = new IntersectionObserver(es => { visible = es[0].isIntersecting; }); io3d.observe(stage);
+// 桌面：滑鼠點進 3D 區後才啟用滾輪縮放，避免捲動頁面時被攔截
+const fine = matchMedia('(pointer: fine)').matches;
+if (fine) {
+  controls.enableZoom = false;
+  stage.addEventListener('pointerdown', () => { controls.enableZoom = true; stage.classList.add('active'); });
+  stage.addEventListener('pointerleave', () => { if (!stage.closest('.full')) { controls.enableZoom = false; stage.classList.remove('active'); } });
+}
+window.__room3d = {fit, zoom: v => { controls.enableZoom = v || !fine; }};
+renderer.setAnimationLoop((now) => { if (!visible) return; stepAnim(now); controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera); });
+
+}
+{
+  const st = document.getElementById('stage');
+  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); init3d(); } }, {rootMargin: '600px 0px'});
+  io.observe(st);
+}
 </script>
-<script>setTimeout(()=>{if(!document.querySelector('canvas'))document.getElementById('err').style.display='flex'},8000)</script>
 </body>
 </html>
